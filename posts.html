@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+		<title>文章列表 - 新月猫Neko</title>
+		<link rel="stylesheet" href="./style.css">
+	</head>
+
+	<body>
+		<main class="container">
+			<div class="topbar">
+				<a class="brand" href="./index.html">新月猫Neko</a>
+				<a class="back" href="./index.html">← 返回主页</a>
+			</div>
+
+			<h1 id="latest">文章列表</h1>
+			<div class="post-list" id="postList">
+				<div class="empty">加载中...</div>
+			</div>
+		</main>
+
+		<script>
+			const postList = document.getElementById('postList');
+
+			function escapeHTML(value) {
+				return String(value)
+					.replaceAll('&', '&amp;')
+					.replaceAll('<', '&lt;')
+					.replaceAll('>', '&gt;')
+					.replaceAll('"', '&quot;')
+					.replaceAll("'", '&#039;');
+			}
+
+			async function loadPosts() {
+				try {
+					const response = await fetch('./posts/list.json');
+
+					if (!response.ok) {
+						throw new Error('文章列表加载失败');
+					}
+
+					const posts = await response.json();
+
+					if (!posts.length) {
+						postList.innerHTML = '<div class="empty">还没有文章。</div>';
+						return;
+					}
+
+					postList.innerHTML = posts.map(post => `
+						<a class="post-card" href="./show.html?id=${encodeURIComponent(post.id)}">
+							<h2 class="post-title">${escapeHTML(post.title)}</h2>
+							<div class="post-date">
+								${escapeHTML(post.author)} · ${escapeHTML(post.date)}
+							</div>
+						</a>
+					`).join('');
+				} catch (error) {
+					postList.innerHTML = '<div class="empty">文章列表加载失败。</div>';
+					console.error(error);
+				}
+			}
+
+			loadPosts();
+		</script>
+	</body>
+</html>

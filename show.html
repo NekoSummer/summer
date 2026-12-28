@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+		<title>文章 - 新月猫Neko</title>
+		<link rel="stylesheet" href="./show.css">
+
+		<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+	</head>
+
+	<body>
+		<main class="container">
+			<a class="back" href="./posts.html">← 返回文章列表</a>
+
+			<article class="article" id="article">
+				<div class="loading">加载中...</div>
+			</article>
+		</main>
+
+		<script>
+			const articleElement = document.getElementById('article');
+
+			function getPostId() {
+				const params = new URLSearchParams(window.location.search);
+				return params.get('id');
+			}
+
+			function escapeHTML(value) {
+				return String(value)
+					.replaceAll('&', '&amp;')
+					.replaceAll('<', '&lt;')
+					.replaceAll('>', '&gt;')
+					.replaceAll('"', '&quot;')
+					.replaceAll("'", '&#039;');
+			}
+
+			async function loadPost() {
+				const id = getPostId();
+
+				if (!id) {
+					articleElement.innerHTML = '<div class="error">未指定文章。</div>';
+					return;
+				}
+
+				try {
+					const listResponse = await fetch('./posts/list.json');
+
+					if (!listResponse.ok) {
+						throw new Error('文章列表加载失败');
+					}
+
+					const posts = await listResponse.json();
+					const post = posts.find(item => String(item.id) === String(id));
+
+					if (!post) {
+						articleElement.innerHTML = '<div class="error">文章不存在。</div>';
+						return;
+					}
+
+					const markdownResponse = await fetch(`./posts/${encodeURIComponent(post.file)}`);
+
+					if (!markdownResponse.ok) {
+						throw new Error('Markdown 文件加载失败');
+					}
+
+					const markdown = await markdownResponse.text();
+					const contentHTML = DOMPurify.sanitize(marked.parse(markdown));
+
+					document.title = `${post.title} - 新月猫Neko`;
+
+					articleElement.innerHTML = `
+						<h1>${escapeHTML(post.title)}</h1>
+						<div class="date">
+							${escapeHTML(post.author)} · ${escapeHTML(post.date)}
+						</div>
+						<div class="content">${contentHTML}</div>
+					`;
+				} catch (error) {
+					articleElement.innerHTML = '<div class="error">文章加载失败。</div>';
+					console.error(error);
+				}
+			}
+
+			loadPost();
+		</script>
+	</body>
+</html>
